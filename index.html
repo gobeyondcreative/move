@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Move Command Packet V2 Final</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color: #1a1a1a; background: #f0f0f0; line-height: 1.5; }
+  .page { max-width: 8.5in; margin: 0.35in auto; background: white; padding: 0.35in 0.35in; box-shadow: 0 2px 10px rgba(0,0,0,0.1); min-height: 11in; position: relative; }
+  .page-break { page-break-after: always; }
+  h1 { font-size: 22px; color: #D84315; text-align: center; margin-bottom: 4px; font-weight: 700; }
+  .subtitle { font-size: 10px; color: #666; text-align: center; margin-bottom: 14px; letter-spacing: 0.5px; }
+  .note { font-size: 10px; color: #555; font-style: italic; margin-bottom: 12px; line-height: 1.4; padding: 8px 12px; background: #f9f9f9; border-left: 3px solid #D84315; border-radius: 2px; }
+  .warning { background: #fff3e0; border-left-color: #FF9800; }
+  h2 { font-size: 14px; color: #D84315; margin-top: 18px; margin-bottom: 8px; font-weight: 700; border-bottom: 2px solid #f0f0f0; padding-bottom: 4px; }
+  h3 { font-size: 12px; color: #37474F; margin-top: 14px; margin-bottom: 6px; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+  th { background: #37474F; color: white; font-size: 10px; font-weight: 700; padding: 7px 8px; text-align: left; }
+  td { font-size: 10px; padding: 6px 8px; border-bottom: 1px solid #e0e0e0; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8f8f8; }
+  .miramar { color: #2E7D32; font-weight: 700; }
+  .garage { color: #1565C0; font-weight: 700; }
+  .sell { color: #E65100; font-weight: 700; }
+  .trash { color: #757575; font-weight: 700; }
+  .claim { color: #C62828; font-weight: 700; }
+  .phase-header { background: #37474F; color: white; font-size: 12px; font-weight: 700; padding: 8px 12px; margin: 14px 0 6px 0; border-radius: 3px; }
+  .checkbox { display: inline-block; width: 16px; height: 16px; border: 1.5px solid #555; border-radius: 3px; vertical-align: middle; cursor: pointer; position: relative; transition: background 0.15s, border-color 0.15s; user-select: none; }
+  .checkbox.checked { background: #2E7D32; border-color: #2E7D32; }
+  .checkbox.checked::after { content: ""; position: absolute; left: 4px; top: 1px; width: 5px; height: 9px; border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .checkbox:hover { border-color: #2E7D32; }
+  /* Nav bar */
+  .nav-bar { position: sticky; top: 0; z-index: 1000; background: #37474F; display: flex; justify-content: center; gap: 0; flex-wrap: wrap; padding: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+  .nav-bar a { color: #cfd8dc; text-decoration: none; font-size: 10px; font-weight: 600; padding: 8px 10px; border-right: 1px solid #455a64; transition: background 0.15s, color 0.15s; white-space: nowrap; }
+  .nav-bar a:hover { background: #455a64; color: white; }
+  .nav-bar a.active { background: #D84315; color: white; }
+  .nav-bar a:first-child { border-left: 1px solid #455a64; }
+  .nav-progress { position: fixed; top: 0; left: 0; height: 3px; background: #2E7D32; z-index: 1001; transition: width 0.3s; }
+  .footer { font-size: 8px; color: #999; text-align: center; margin-top: 20px; padding-top: 8px; border-top: 1px solid #eee; }
+  .color-legend { display: flex; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; }
+  .color-item { display: flex; align-items: center; gap: 6px; font-size: 10px; }
+  .color-dot { width: 14px; height: 14px; border-radius: 50%; }
+  .two-col { display: flex; gap: 20px; }
+  .two-col > div { flex: 1; }
+  .rules-list { list-style: none; padding: 0; }
+  .rules-list li { font-size: 10px; padding: 4px 0; padding-left: 20px; position: relative; }
+  .rules-list li::before { content: ""; position: absolute; left: 0; top: 8px; width: 6px; height: 6px; border: 1.5px solid #D84315; border-radius: 50%; }
+  .priority-list { list-style: none; padding: 0; counter-reset: pri; }
+  .priority-list li { font-size: 10px; padding: 4px 0; padding-left: 24px; position: relative; counter-increment: pri; }
+  .priority-list li::before { content: counter(pri) "."; position: absolute; left: 0; font-weight: 700; color: #D84315; }
+  .zone-a { background: #2E7D32; color: white; font-weight: 700; text-align: center; }
+  .zone-b { background: #1565C0; color: white; font-weight: 700; text-align: center; }
+  .zone-c { background: #00838F; color: white; font-weight: 700; text-align: center; }
+  .zone-d { background: #6A1B9A; color: white; font-weight: 700; text-align: center; }
+  .zone-e { background: #AD1457; color: white; font-weight: 700; text-align: center; }
+  .zone-f { background: #C62828; color: white; font-weight: 700; text-align: center; }
+  .zone-g { background: #F9A825; color: white; font-weight: 700; text-align: center; }
+  .zone-k { background: #5C6BC0; color: white; font-weight: 700; text-align: center; }
+  /* Dashboard styles */
+  .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .dash-card { border: 1.5px solid #e0e0e0; border-radius: 6px; padding: 12px; }
+  .dash-card h3 { margin-top: 0; color: #37474F; font-size: 11px; }
+  .dash-card p { font-size: 10px; color: #333; margin-bottom: 4px; }
+  .dash-big { font-size: 14px; font-weight: 700; color: #D84315; }
+  .dash-phase { font-size: 10px; padding: 4px 0; border-bottom: 1px solid #f0f0f0; }
+  .dash-phase:last-child { border-bottom: none; }
+  .dash-phase b { color: #D84315; }
+  .unload-list { font-size: 10px; counter-reset: ul; list-style: none; padding: 0; }
+  .unload-list li { padding: 3px 0 3px 22px; position: relative; counter-increment: ul; }
+  .unload-list li::before { content: counter(ul) "."; position: absolute; left: 0; font-weight: 700; color: #D84315; }
+  /* Floor plan schematic */
+  .floorplan { border: 2px solid #37474F; border-radius: 4px; padding: 0; margin: 12px 0; background: #fafafa; }
+  .floorplan-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto; gap: 2px; padding: 8px; }
+  .fp-room { border: 2px solid; border-radius: 4px; padding: 10px; position: relative; min-height: 120px; }
+  .fp-label { font-size: 11px; font-weight: 700; margin-bottom: 4px; }
+  .fp-dims { font-size: 8px; color: #999; font-style: italic; margin-bottom: 6px; }
+  .fp-item { font-size: 8.5px; padding: 2px 0; padding-left: 12px; position: relative; }
+  .fp-item::before { content: ""; position: absolute; left: 0; top: 7px; width: 5px; height: 5px; border-radius: 50%; }
+  .fp-anchor::before { background: #D84315; }
+  .fp-primary::before { background: #2E7D32; }
+  .fp-flex::before { background: #999; }
+  .fp-flex { color: #777; font-style: italic; }
+  .fp-measure { font-size: 7.5px; color: #C62828; font-style: italic; }
+  .fp-door { font-size: 7px; color: #999; text-align: center; padding: 2px; }
+  @media print {
+    .nav-bar { display: none; }
+    .nav-progress { display: none; }
+    body { background: white; }
+    .page { box-shadow: none; margin: 0; max-width: 100%; padding: 0.5in; min-height: auto; }
+    .page-break { page-break-after: always; }
+    table { page-break-inside: avoid; }
+    h2 { page-break-after: avoid; }
+    .phase-header { page-break-after: avoid; }
+    .dash-grid { page-break-inside: avoid; }
+    .floorplan { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="nav-progress" id="navProgress" style="width: 0%"></div>
+<nav class="nav-bar" id="navBar">
+  <a href="#sec-dashboard">Dashboard</a>
+  <a href="#sec-calendar">Calendar</a>
+  <a href="#sec-materials">Materials</a>
+  <a href="#sec-sort1">Sort Guide</a>
+  <a href="#sec-garage">Garage</a>
+  <a href="#sec-rooms1">Room Layout</a>
+  <a href="#sec-map">Move In Map</a>
+  <a href="#sec-checklist">Sell and Trash</a>
+</nav>
+
+<!-- ===== 00 MOVE COMMAND SHEET ===== -->
+<div id="sec-dashboard" class="page page-break">
+  <h1>MOVE COMMAND SHEET</h1>
+  <div class="subtitle">DAVIE TO MIRAMAR | THURSDAY OCTOBER 1, 2026</div>
+
+  <div class="dash-grid">
+    <div class="dash-card">
+      <h3>MOVE</h3>
+      <p class="dash-big">Thu, Oct 1, 2026</p>
+      <p>1859 SW 81st Ln, Davie 33324</p>
+      <p>to 12380 SW 30th St #103, Miramar 33025</p>
+      <p>Truck rented and returned same day</p>
+    </div>
+    <div class="dash-card">
+      <h3>STORAGE</h3>
+      <p class="dash-big">Mom Garage</p>
+      <p>8113 NW 59th Pl, Tamarac</p>
+      <p>CR-V parks outside. Full footprint for storage.</p>
+      <p>Mom access lane stays 3 foot clear.</p>
+    </div>
+  </div>
+
+  <div class="dash-grid">
+    <div class="dash-card">
+      <h3>EXECUTION RULE</h3>
+      <p class="dash-big">SORT to PACK to LABEL to MOVE</p>
+      <p>Never transfer before it is packed and labeled.</p>
+      <p>Trash first. Sell second. Pack third. Move fourth.</p>
+    </div>
+    <div class="dash-card">
+      <h3>DESTINATION COLORS</h3>
+      <p><span style="color:#2E7D32;font-weight:700">GREEN</span> = Miramar</p>
+      <p><span style="color:#1565C0;font-weight:700">BLUE</span> = Mom Garage</p>
+      <p><span style="color:#E65100;font-weight:700">YELLOW</span> = Sell</p>
+      <p><span style="color:#757575;font-weight:700">GRAY</span> = Trash</p>
+      <p><span style="color:#C62828;font-weight:700">RED</span> = Claim (JJ or Kyle)</p>
+    </div>
+  </div>
+
+  <div class="dash-card" style="margin-bottom:14px">
+    <h3>CORE PHASES</h3>
+    <div class="dash-phase"><b>Aug 30 to Sep 5:</b> Purge, sell, measure garage, reserve truck and helpers</div>
+    <div class="dash-phase"><b>Sep 6 to Sep 12:</b> Garage infrastructure, pack nonessentials, first transfers</div>
+    <div class="dash-phase"><b>Sep 13 to Sep 19:</b> Room by room packing</div>
+    <div class="dash-phase"><b>Sep 20 to Sep 27:</b> Furniture prep, logistics, final packing</div>
+    <div class="dash-phase"><b>Sep 28 to Sep 30:</b> Final staging, bulk pickup Sept 30</div>
+    <div class="dash-phase"><b>Oct 1:</b> MOVE DAY</div>
+    <div class="dash-phase"><b>Oct 2 to Oct 4:</b> Davie cleanup buffer</div>
+    <div class="dash-phase"><b>Oct 5:</b> Verify Miramar FPL transfer active</div>
+  </div>
+
+  <div class="dash-grid">
+    <div class="dash-card">
+      <h3>CRITICAL DATES</h3>
+      <p><b>Truck and helpers:</b> Reserve in Week 1</p>
+      <p><b>Price reductions:</b> Final 7 to 10 days</p>
+      <p><b>Bulk pickup:</b> Wed Sep 30</p>
+      <p><b>Move:</b> Thu Oct 1</p>
+      <p><b>JJ deadline:</b> Sat Oct 3</p>
+      <p><b>Davie FPL end:</b> Sun Oct 4</p>
+      <p><b>Miramar FPL begins:</b> Mon Oct 5</p>
+    </div>
+    <div class="dash-card">
+      <h3>GARAGE RULE</h3>
+      <p>Mom access clear. Heavy low.</p>
+      <p>Kayaks reachable. Kyle accessible.</p>
+      <p>Playpen accessible. Humidity protection.</p>
+      <h3 style="margin-top:10px">MOVE DAY UNLOAD ORDER</h3>
+      <ol class="unload-list">
+        <li>Beds</li>
+        <li>Dressers</li>
+        <li>Desks</li>
+        <li>Couch</li>
+        <li>Dunphy setup</li>
+        <li>TVs</li>
+        <li>Primary industrial furniture</li>
+        <li>Flexible furniture</li>
+        <li>Boxes</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="dash-card" style="text-align:center">
+    <h3 style="margin-bottom:4px">DAILY RULE</h3>
+    <p class="dash-big">Maximum 2 to 3 tasks per day.</p>
+  </div>
+
+  <div class="footer">00 MOVE COMMAND SHEET | MOVE COMMAND PACKET V2 FINAL</div>
+</div>
+
+<!-- ===== 01 DAILY CALENDAR ===== -->
+<div id="sec-calendar" class="page page-break">
+  <h1>Daily Move Execution Calendar</h1>
+  <div class="subtitle">AUG 30 TO OCT 5, 2026 | 37 DAYS | DAVIE TO MIRAMAR | MAX 2 TO 3 TASKS PER DAY</div>
+  <div class="note"><b>PHASE ORDER:</b> Trash first, Sell second, Pack third, Move/Store fourth. Small trash leaves early. Large bulk items get tagged, staged, and go out Sept 30 bulk pickup. Never transfer before packing and labeling.</div>
+
+  <div class="phase-header">WEEK 1: PURGE, SELL, MEASURE, LOGISTICS (Aug 30 to Sep 5)</div>
+  <table>
+    <tr><th style="width:45px">DAY</th><th style="width:55px">DATE</th><th>TASKS</th></tr>
+    <tr><td>Sun</td><td>Aug 30</td><td>Walk through Davie. Photograph every room. List all trash items. List all active sell items. Post listings today. Tag all bulk items.</td></tr>
+    <tr><td>Mon</td><td>Aug 31</td><td>Reserve Oct 1 moving truck. Decide and book moving labor (packing help, loading, unloading). Small trash and donation run: anything that can leave by car.</td></tr>
+    <tr><td>Tue</td><td>Sep 1</td><td>Post active sell items online: dog crates, Gorilla cart, Joe queen bed/mattress, Lily queen bed/mattress. Take photos and list.</td></tr>
+    <tr><td>Wed</td><td>Sep 2</td><td>Measure Mom garage: wall lengths, ceiling height, existing shelf depths, door swing, electrical outlets. Photograph everything. Confirm bulk set out rules and allowed curb timing.</td></tr>
+    <tr><td>Thu</td><td>Sep 3</td><td>Purge all closets. Empty drawers into sort piles: Miramar, Garage, Sell, Trash, Donate. Do not pack yet, just sort.</td></tr>
+    <tr><td>Fri</td><td>Sep 4</td><td>Confirm JJ claim deadline (Oct 3). Text JJ. Label his items: JJ: CLAIM OR DISPOSE. Text Kyle. Label his items: KYLE: CLAIM / REVIEW.</td></tr>
+    <tr><td>Sat</td><td>Sep 5</td><td>Tag all bulk items. Identify the controlled bulk staging area. Disassemble early only those pieces whose breakdown immediately creates useful working space. Donation drop off run.</td></tr>
+  </table>
+
+  <div class="phase-header">WEEK 2: GARAGE INFRASTRUCTURE + FIRST PACKING (Sep 6 to Sep 12)</div>
+  <table>
+    <tr><th style="width:45px">DAY</th><th style="width:55px">DATE</th><th>TASKS</th></tr>
+    <tr><td>Sun</td><td>Sep 6</td><td>Buy garage shelving materials. Buy kayak wall mounts or ceiling hoist. Buy sealed totes, desiccant packs, hardware bags.</td></tr>
+    <tr><td>Mon</td><td>Sep 7</td><td>Install garage shelving on walls. Install kayak cradles on side wall at shoulder height. Confirm 3 foot Mom access lane stays clear.</td></tr>
+    <tr><td>Tue</td><td>Sep 8</td><td>Pack nonessential office boxes, books, Beyond Creative materials. Label each box: ROOM + DESTINATION + CATEGORY on top and two sides.</td></tr>
+    <tr><td>Wed</td><td>Sep 9</td><td>First garage transfer: packed and labeled office boxes, books, business materials. Drive to Tamarac. Place on shelves by zone.</td></tr>
+    <tr><td>Thu</td><td>Sep 10</td><td>Pack seasonal items, Christmas tree, boards, beach gear, OneWheel. Label boxes. Heavy tools go low.</td></tr>
+    <tr><td>Fri</td><td>Sep 11</td><td>Second garage transfer: packed seasonal items and heavy tools. Place in correct zones. Check sell listings. Lower prices on slow items.</td></tr>
+    <tr><td>Sat</td><td>Sep 12</td><td>Garage consolidation pass. Verify zones are clean. Confirm Mom can still access cleaning supplies. Set up Kyle accessible storage area.</td></tr>
+  </table>
+
+  <div class="phase-header">WEEK 3: ROOM BY ROOM PACKING (Sep 13 to Sep 19)</div>
+  <table>
+    <tr><th style="width:45px">DAY</th><th style="width:55px">DATE</th><th>TASKS</th></tr>
+    <tr><td>Sun</td><td>Sep 13</td><td>Pack Davie master bedroom. Label every box: ROOM + DESTINATION + CATEGORY. Example: ALE | MIRAMAR | CLOTHES. Declutter 30% of clothes to donate or trash.</td></tr>
+    <tr><td>Mon</td><td>Sep 14</td><td>Pack Davie living room. Separate Miramar items from garage items. Wrap Joe gray couch in furniture blanket. Protect Davie living room TV for master.</td></tr>
+    <tr><td>Tue</td><td>Sep 15</td><td>Pack boys room. Pack JJ items into labeled CLAIM boxes. Pack Kyle car parts into labeled KYLE: CLAIM / REVIEW boxes for garage. Pack remaining into garage or Miramar boxes.</td></tr>
+    <tr><td>Wed</td><td>Sep 16</td><td>Pack kitchen items going to Miramar. Trash or donate items not moving. Pack garage bound kitchen items separately.</td></tr>
+    <tr><td>Thu</td><td>Sep 17</td><td>Pack Lily room. Pack Lily desk, organizer, neon cat decoration. Label: LILY | MIRAMAR. Donation run for purged clothes and items.</td></tr>
+    <tr><td>Fri</td><td>Sep 18</td><td>Pack garage items from Davie shed. Tools, automotive parts, fishing gear. Separate by destination. Kyle parts labeled KYLE: CLAIM / REVIEW.</td></tr>
+    <tr><td>Sat</td><td>Sep 19</td><td>Pack bathroom, hallway, misc. Final sort pass through entire house. Anything unassigned gets a destination now or gets trashed. Third garage transfer run.</td></tr>
+  </table>
+
+  <div class="phase-header">WEEK 4: FURNITURE PREP AND LOGISTICS (Sep 20 to Sep 27)</div>
+  <table>
+    <tr><th style="width:45px">DAY</th><th style="width:55px">DATE</th><th>TASKS</th></tr>
+    <tr><td>Sun</td><td>Sep 20</td><td>Disassemble dining table and 7 chairs. Bag all hardware in gallon zip bags. Label each bag. Wrap pieces in furniture blankets.</td></tr>
+    <tr><td>Mon</td><td>Sep 21</td><td>Disassemble bookshelves, bed frames not moving to Miramar. Bag hardware. Stage disassembled furniture near garage exit.</td></tr>
+    <tr><td>Tue</td><td>Sep 22</td><td>Protect 5 TVs for transport. 3 going to garage get TV boxes. 2 going to Miramar get furniture blankets and foam corner protectors. All upright. Begin price reductions on active sell items.</td></tr>
+    <tr><td>Wed</td><td>Sep 23</td><td>Reconfirm truck reservation and moving labor for Oct 1. Confirm pickup and return time. Wardrobe boxes for hanging clothes. Mattress bags for transported mattresses.</td></tr>
+    <tr><td>Thu</td><td>Sep 24</td><td>Pack all remaining items. Final garage transfer of packed and protected TVs and electronics in sealed totes with desiccant.</td></tr>
+    <tr><td>Fri</td><td>Sep 25</td><td>Furniture protection pass. Stretch wrap all upholstered items. Corner protectors on wood furniture. Confirm all hardware is bagged and labeled.</td></tr>
+    <tr><td>Sat</td><td>Sep 26</td><td>Final sell push. Drop prices aggressively on all active sell items. Anything unsold by Sep 28 gets donated or disposed. Joe TV stand: if unsold, move to Mom garage.</td></tr>
+    <tr><td>Sun</td><td>Sep 27</td><td>Stage all Miramar bound furniture near exits. Stage garage bound items separately. Confirm nothing is mixed.</td></tr>
+  </table>
+
+  <div class="phase-header">FINAL 72 HOURS: STAGING + BULK (Sep 28 to Sep 30)</div>
+  <table>
+    <tr><th style="width:45px">DAY</th><th style="width:55px">DATE</th><th>TASKS</th></tr>
+    <tr><td>Mon</td><td>Sep 28</td><td>Finish garage transfers. Finish active sale decisions (donate or dispose unsold items). Identify every remaining bulk item. Consolidate bulk staging area.</td></tr>
+    <tr><td>Tue</td><td>Sep 29</td><td>Finalize bulk items. Place for pickup only according to permitted municipal timing. Stage Miramar furniture and boxes. Clear pathways. Final furniture disassembly. Protect furniture.</td></tr>
+    <tr><td>Wed</td><td>Sep 30</td><td><b>BULK PICKUP DAY.</b> Verify bulk was removed. Consolidate everything remaining into: MIRAMAR, OPEN FIRST, FINAL DAVIE CLEANUP. Confirm truck and helpers for tomorrow. Finish loose packing. Prepare for move morning.</td></tr>
+  </table>
+
+  <div class="phase-header">MOVE DAY: OCT 1 (Thursday)</div>
+  <table>
+    <tr><th style="width:45px">DAY</th><th style="width:55px">DATE</th><th>TASKS</th></tr>
+    <tr><td>Thu</td><td>Oct 1</td><td>Pick up rental truck. Load: heavy items first, boxes last. Drive to Miramar. UNLOAD IN ORDER: 1. Beds 2. Dressers 3. Desks 4. Couch 5. Dunphy cage/setup 6. TVs 7. Industrial furniture 8. Flexible furniture 9. Boxes. Set up sleeping areas first. Complete any same day storage portion. Return truck today.</td></tr>
+  </table>
+
+  <div class="phase-header">DAVIE CLEANUP BUFFER (Oct 2 to Oct 4)</div>
+  <table>
+    <tr><th style="width:45px">DAY</th><th style="width:55px">DATE</th><th>TASKS</th></tr>
+    <tr><td>Fri</td><td>Oct 2</td><td>Return to Davie. Final cleaning, patching walls, forgotten items. Photograph every room empty for landlord records.</td></tr>
+    <tr><td>Sat</td><td>Oct 3</td><td><b>JJ CLAIM DEADLINE.</b> Resolve remaining JJ items: JJ takes them, sell, donate/dispose, or store only if specifically approved. Do not automatically move JJ items to Mom's garage. Final Davie sweep. Keys and landlord handoff if applicable.</td></tr>
+    <tr><td>Sun</td><td>Oct 4</td><td>Confirm Davie FPL shutoff and final status. Final Davie closeout if anything remains.</td></tr>
+  </table>
+
+  <div class="phase-header">POST MOVE (Oct 5)</div>
+  <table>
+    <tr><th style="width:45px">DAY</th><th style="width:55px">DATE</th><th>TASKS</th></tr>
+    <tr><td>Mon</td><td>Oct 5</td><td>Verify Joe Miramar FPL account and service transfer is active. Monica existing service bridged through Oct 4. Joe service starts today.</td></tr>
+  </table>
+  <div class="footer">01 DAILY CALENDAR | MOVE COMMAND PACKET V2 FINAL | AUG 30 TO OCT 5, 2026</div>
+</div>
+
+<!-- ===== 02 MATERIALS GUIDE ===== -->
+<div id="sec-materials" class="page page-break">
+  <h1>Materials Guide</h1>
+  <div class="subtitle">DAVIE TO MIRAMAR + MOM GARAGE | OCT 1, 2026</div>
+
+  <h2>Box Quantities</h2>
+  <table>
+    <tr><th style="width:30%">TYPE</th><th style="width:50px">QTY</th><th>USE</th></tr>
+    <tr><td>Small boxes</td><td>20</td><td>Books, fragile items, small electronics, kitchen items</td></tr>
+    <tr><td>Medium boxes</td><td>25</td><td>General household, clothes, decor, office items</td></tr>
+    <tr><td>Large boxes</td><td>15</td><td>Bedding, bulky items, lightweight large objects</td></tr>
+    <tr><td>Wardrobe boxes</td><td>3</td><td>Hanging clothes on rod. Keep wrinkle free during transport</td></tr>
+  </table>
+
+  <h2>Packing Supplies</h2>
+  <table>
+    <tr><th style="width:35%">ITEM</th><th style="width:70px">QTY</th><th>NOTES</th></tr>
+    <tr><td>Packing tape</td><td>6 to 8 rolls</td><td>More tape than you think. Every box needs 3 strips minimum per seam</td></tr>
+    <tr><td>Thick permanent markers</td><td>4 to 6</td><td>Black. For labeling boxes on top and two sides</td></tr>
+    <tr><td>Labels (blank)</td><td>2 packs</td><td>Color coded or blank with color coding via marker</td></tr>
+    <tr><td>Mattress bags</td><td>4</td><td>For transported twin and trundle mattresses. Protect from dirt and tears</td></tr>
+    <tr><td>Furniture blankets</td><td>6 to 8</td><td>Wrap couch, dining table, dressers, TVs going to Miramar</td></tr>
+    <tr><td>Stretch wrap</td><td>2 rolls</td><td>Secure blankets to furniture. Keep drawers closed during transport</td></tr>
+    <tr><td>TV boxes</td><td>3</td><td>For 3 TVs going to garage storage. Sized to fit</td></tr>
+    <tr><td>Foam corner protectors</td><td>1 pack</td><td>For 2 Miramar bound TVs. Use with furniture blankets instead of TV boxes</td></tr>
+    <tr><td>Screen protectors / bubble wrap</td><td>1 pack</td><td>Wrap all 5 transported TV screens before loading</td></tr>
+    <tr><td>Heavy duty sealed totes</td><td>8 to 10</td><td>For garage humidity sensitive items: electronics, documents, photos</td></tr>
+    <tr><td>Desiccant packs</td><td>15 to 20</td><td>Place inside sealed totes. South Florida garage humidity protection</td></tr>
+    <tr><td>Gallon zip bags</td><td>2 boxes</td><td>Furniture hardware bags. One per disassembled item. Label each bag</td></tr>
+    <tr><td>Bubble wrap</td><td>1 large roll</td><td>Fragile items, LEGO builds, artwork, electronics</td></tr>
+    <tr><td>Packing paper</td><td>1 pack</td><td>Wrap dishes, glassware, fragile decor</td></tr>
+  </table>
+
+  <h2>TV Protection Plan: 5 Transported TVs</h2>
+  <div class="note">Paige TV and Monica living room TV already live at Miramar. They do not need move protection.</div>
+  <table>
+    <tr><th style="width:25%">TV</th><th style="width:25%">DESTINATION</th><th>PROTECTION METHOD</th></tr>
+    <tr><td>Lily TV</td><td><span class="garage">GARAGE</span></td><td>TV box, upright, not under heavy items</td></tr>
+    <tr><td>Joe master bedroom TV</td><td><span class="garage">GARAGE</span></td><td>TV box, upright, not under heavy items</td></tr>
+    <tr><td>Monica bedroom TV</td><td><span class="garage">GARAGE</span></td><td>TV box, upright, not under heavy items</td></tr>
+    <tr><td>Davie living room TV</td><td><span class="miramar">MIRAMAR (Master)</span></td><td>Furniture blanket + foam corners + screen wrap. Upright in truck</td></tr>
+    <tr><td>Boys 42 inch Roku TV</td><td><span class="miramar">MIRAMAR (Girls)</span></td><td>Furniture blanket + foam corners + screen wrap. Upright in truck</td></tr>
+  </table>
+
+  <h2>Destination Color System</h2>
+  <div class="color-legend">
+    <div class="color-item"><div class="color-dot" style="background:#2E7D32"></div> GREEN = Miramar</div>
+    <div class="color-item"><div class="color-dot" style="background:#1565C0"></div> BLUE = Mom Garage</div>
+    <div class="color-item"><div class="color-dot" style="background:#F9A825"></div> YELLOW = Sell</div>
+    <div class="color-item"><div class="color-dot" style="background:#757575"></div> GRAY = Trash</div>
+    <div class="color-item"><div class="color-dot" style="background:#C62828"></div> RED = Claim</div>
+  </div>
+  <table>
+    <tr><th style="width:15%">COLOR</th><th style="width:25%">DESTINATION</th><th>LABEL FORMAT</th></tr>
+    <tr><td><span class="miramar">GREEN</span></td><td>Miramar apartment</td><td>ROOM + MIRAMAR + CATEGORY (e.g. ALE | MIRAMAR | CLOTHES)</td></tr>
+    <tr><td><span class="garage">BLUE</span></td><td>Mom garage storage</td><td>ROOM + GARAGE + CATEGORY (e.g. OFFICE | GARAGE | BEYOND CREATIVE)</td></tr>
+    <tr><td><span class="sell">YELLOW</span></td><td>Sell</td><td>ITEM + SELL (e.g. GORILLA CART | SELL)</td></tr>
+    <tr><td><span class="trash">GRAY</span></td><td>Trash</td><td>ITEM + TRASH (no box needed, just tag it)</td></tr>
+    <tr><td><span class="claim">RED</span></td><td>Claim (JJ or Kyle)</td><td>NAME + CLAIM or NAME: CLAIM / REVIEW</td></tr>
+  </table>
+
+  <h2>Labeling Rules</h2>
+  <ul class="rules-list">
+    <li>Label TOP and TWO visible SIDES of every box</li>
+    <li>Format: ROOM + DESTINATION + OPTIONAL CONTENT CATEGORY</li>
+    <li>Use thick black marker on plain labels</li>
+    <li>Color code with marker dot or sticker: green dot = Miramar, blue dot = Garage</li>
+    <li>Do not seal a box until it is labeled</li>
+    <li>Label hardware bags separately and tape to the furniture they belong to</li>
+  </ul>
+  <div class="footer">02 MATERIALS GUIDE | MOVE COMMAND PACKET V2 FINAL</div>
+</div>
+
+<!-- ===== 03 MASTER SORT GUIDE PAGE 1 ===== -->
+<div id="sec-sort1" class="page page-break">
+  <h1>Master Sort Guide</h1>
+  <div class="subtitle">ONE AUTHORITATIVE DESTINATION PER ITEM | DAVIE TO MIRAMAR + MOM GARAGE</div>
+  <div class="note"><b>Status key:</b> KEEP = moves to Miramar. STORE = goes to Mom garage. SELL = list and sell. TRASH = dump. BULK = Sept 30 pickup. CLAIM = JJ must claim by Oct 3. REVIEW = Kyle, no deadline, garage accessible. SERVICE = needs repair.</div>
+
+  <h2>Davie Master Bedroom</h2>
+  <table>
+    <tr><th style="width:28%">ITEM</th><th style="width:16%">DESTINATION</th><th style="width:60px">STATUS</th><th>NOTES</th></tr>
+    <tr><td>Joe queen bed + mattress</td><td><span class="sell">SELL</span></td><td>SELL</td><td>Active sell. List early, drop price final 7 to 10 days. Joe sleeps in Monica queen at Miramar</td></tr>
+    <tr><td>Joe hat collection</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Master bedroom or closet</td></tr>
+    <tr><td>Type R frames</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Master bedroom or closet</td></tr>
+    <tr><td>Corkboard</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Master bedroom wall</td></tr>
+    <tr><td>Black tower fan</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Master bedroom</td></tr>
+    <tr><td>Joe clothes (approx 70%)</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Master closet. Remaining 30% donated or trashed, NOT stored</td></tr>
+    <tr><td>Joe clothes (approx 30%)</td><td><span class="trash">DONATE/TRASH</span></td><td>PURGE</td><td>Donate or trash. Do not create garage storage for purged clothes</td></tr>
+    <tr><td>Davie living room TV</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Becomes master bedroom TV. Protect for transport</td></tr>
+    <tr><td>Joe white cubbies</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Secondary fit. Do not force if circulation compromised</td></tr>
+    <tr><td>Joe tall nightstand</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Secondary fit. Stage until room fit confirmed</td></tr>
+    <tr><td>Fishing tackle</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Miramar. Closet or storage, not necessarily master</td></tr>
+    <tr><td>Autocross helmets</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Miramar. Closet or storage, not necessarily master</td></tr>
+    <tr><td>Joe master bedroom TV</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Replaced by Davie living room TV. TV box, upright</td></tr>
+    <tr><td>Joe TV stand</td><td><span class="sell">SELL</span></td><td>SELL/STORE</td><td>Sell first. If unsold by move, store at Mom garage. Has future business use (webinars, presentations). Do not dispose</td></tr>
+  </table>
+
+  <h2>Davie Living Room</h2>
+  <table>
+    <tr><th style="width:28%">ITEM</th><th style="width:16%">DESTINATION</th><th style="width:60px">STATUS</th><th>NOTES</th></tr>
+    <tr><td>Joe light gray couch</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Replaces Monica couch in Miramar living room</td></tr>
+    <tr><td>Three tier industrial table/console</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Under TV in living room</td></tr>
+    <tr><td>Single industrial shelf</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Living room. Place after couch and TV confirmed</td></tr>
+    <tr><td>Double industrial shelf</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Flexible fit. Stage until room layout confirmed</td></tr>
+    <tr><td>Uninstalled surround sound</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Living room. Stage for later setup</td></tr>
+    <tr><td>Small event chairs</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Living room if useful. Stage until layout confirmed</td></tr>
+    <tr><td>Orange couch</td><td><span class="trash">TRASH</span></td><td>BULK</td><td>Damaged. Disassemble and stage for Sept 30 bulk pickup</td></tr>
+  </table>
+
+  <h2>Davie Boys Room</h2>
+  <table>
+    <tr><th style="width:28%">ITEM</th><th style="width:16%">DESTINATION</th><th style="width:60px">STATUS</th><th>NOTES</th></tr>
+    <tr><td>Damaged bunk bed</td><td><span class="trash">TRASH</span></td><td>BULK</td><td>Disassemble and stage for Sept 30 bulk pickup</td></tr>
+    <tr><td>Boys room desk</td><td><span class="trash">TRASH</span></td><td>BULK</td><td>Do not plan around a full desk in Ale den. Stage for Sept 30 bulk pickup</td></tr>
+    <tr><td>Boys 42 inch Roku TV</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Goes to girls room. Protect for transport</td></tr>
+    <tr><td>JJ items (three wheeler, SIM, tools, engine)</td><td><span class="claim">CLAIM</span></td><td>CLAIM</td><td>JJ must claim by Oct 3. Label: JJ: CLAIM OR DISPOSE. If not claimed, sell or dispose. Do not auto store</td></tr>
+    <tr><td>Kyle car parts</td><td><span class="claim">REVIEW</span></td><td>REVIEW</td><td>Kyle in Tallahassee until Thanksgiving. Goes to Mom garage accessible zone. Label: KYLE: CLAIM / REVIEW. No Oct 3 deadline</td></tr>
+    <tr><td>Red office chair</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Ale den</td></tr>
+  </table>
+
+  <h2>Davie Lily Room</h2>
+  <table>
+    <tr><th style="width:28%">ITEM</th><th style="width:16%">DESTINATION</th><th style="width:60px">STATUS</th><th>NOTES</th></tr>
+    <tr><td>Lily dresser</td><td><span class="trash">TRASH</span></td><td>BULK</td><td>Damaged. Disassemble and stage for Sept 30 bulk pickup</td></tr>
+    <tr><td>Lily queen bed + mattress</td><td><span class="sell">SELL</span></td><td>SELL</td><td>Active sell. Lily gets twin bed at Miramar</td></tr>
+    <tr><td>Lily desk</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Girls room</td></tr>
+    <tr><td>Lily organizer</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Girls room</td></tr>
+    <tr><td>Lily neon cat/Boba decoration</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Girls room</td></tr>
+    <tr><td>Lily TV</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Replaced by 42 inch Roku in girls room. TV box, upright</td></tr>
+  </table>
+  <div class="footer">03 MASTER SORT GUIDE | MOVE COMMAND PACKET V2 FINAL | PAGE 1 OF 2</div>
+</div>
+
+<!-- ===== 03 MASTER SORT GUIDE PAGE 2 ===== -->
+<div id="sec-sort2" class="page page-break">
+  <h1>Master Sort Guide (continued)</h1>
+  <div class="subtitle">DAVIE TO MIRAMAR + MOM GARAGE</div>
+
+  <h2>Davie Kitchen, Dining, and Shed</h2>
+  <table>
+    <tr><th style="width:28%">ITEM</th><th style="width:16%">DESTINATION</th><th style="width:60px">STATUS</th><th>NOTES</th></tr>
+    <tr><td>Dining table + 7 chairs</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Disassemble. Bag hardware. Furniture zone</td></tr>
+    <tr><td>Installed surround sound (Davie)</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Uninstall carefully. Electronics zone, sealed tote</td></tr>
+    <tr><td>Boys window AC unit</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Temporary storage. Upright</td></tr>
+    <tr><td>Galanz mini fridge</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Low urgency sell. Store until sold</td></tr>
+    <tr><td>Unassembled shed (2 boxes)</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Flat boxes. Furniture zone</td></tr>
+    <tr><td>2 Lifetime plastic tables</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Upright. Furniture zone</td></tr>
+    <tr><td>Large black toolbox</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Heavy. Goes low, front zone</td></tr>
+    <tr><td>Motegi wheels</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Low urgency sell. Stack low. Not forcing sale</td></tr>
+    <tr><td>Gas pressure washer</td><td><span class="garage">GARAGE</span></td><td>SERVICE</td><td>Needs maintenance. Heavy, low zone</td></tr>
+    <tr><td>Large Technice cooler</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Heavy, low zone</td></tr>
+    <tr><td>DJ setup</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Low urgency sell. Not forcing sale</td></tr>
+    <tr><td>Dog crates</td><td><span class="sell">SELL</span></td><td>SELL</td><td>Active sell. List early. Drop price final 7 to 10 days. Donate if unsold</td></tr>
+    <tr><td>Gorilla cart</td><td><span class="sell">SELL</span></td><td>SELL</td><td>Active sell. List early. Drop price final 7 to 10 days. Donate if unsold</td></tr>
+    <tr><td>Playpen</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Collapsed. Accessible zone. Not buried</td></tr>
+  </table>
+
+  <h2>Seasonal and Recreational Items</h2>
+  <table>
+    <tr><th style="width:28%">ITEM</th><th style="width:16%">DESTINATION</th><th style="width:60px">STATUS</th><th>NOTES</th></tr>
+    <tr><td>Kayaks</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Wall or ceiling mount. Accessible for regular use</td></tr>
+    <tr><td>Christmas tree</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>High shelf. Seasonal zone</td></tr>
+    <tr><td>Kneeboard + wakeboard</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Wall mounted. Seasonal zone</td></tr>
+    <tr><td>Beach chair</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Seasonal zone</td></tr>
+    <tr><td>OneWheel</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Seasonal zone</td></tr>
+    <tr><td>Pull wagon cart</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Accessible. Used for games</td></tr>
+    <tr><td>Large Bluetooth speaker</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Seasonal zone</td></tr>
+    <tr><td>Patio black chair</td><td><span class="garage">GARAGE</span></td><td>STORE</td><td>Seasonal zone</td></tr>
+  </table>
+
+  <h2>Monica Items Moving Within Miramar</h2>
+  <table>
+    <tr><th style="width:25%">ITEM</th><th style="width:20%">FROM</th><th style="width:20%">TO</th><th>NOTES</th></tr>
+    <tr><td>Monica queen bed</td><td>Current bedroom</td><td>Master bedroom</td><td>Anchor furniture. Moves with Joe</td></tr>
+    <tr><td>Monica small nightstand</td><td>Current bedroom</td><td>Master bedroom</td><td>Moves with bed</td></tr>
+    <tr><td>Monica desk</td><td>Current bedroom</td><td>Master bedroom</td><td>Work area anchor</td></tr>
+    <tr><td>Monica dresser</td><td>Current bedroom</td><td>Girls room</td><td>Stays for Lily</td></tr>
+    <tr><td>Monica rocking chair</td><td>Current bedroom</td><td>Girls room or living room</td><td>Flexible placement</td></tr>
+    <tr><td>Eldrick crib</td><td>Current bedroom</td><td>Master bedroom</td><td>Definitely moves to master</td></tr>
+    <tr><td>Eldrick dresser/changing table</td><td>Current bedroom</td><td>Master closet or bedroom</td><td>Preferred: inside closet. Fallback: bedroom</td></tr>
+    <tr><td>Eldrick hamper</td><td>Current bedroom</td><td>Master bedroom</td><td>Practical location near crib</td></tr>
+    <tr><td>Monica couch</td><td>Living room</td><td>Andy (Monica brother)</td><td>Goes to Andy. Joe gray couch replaces it</td></tr>
+    <tr><td>Monica living room TV</td><td>Living room</td><td>Stays in living room</td><td>Already at Miramar. No move protection needed</td></tr>
+    <tr><td>Paige TV</td><td>Den</td><td>Stays in den for Ale</td><td>Already at Miramar. No move protection needed</td></tr>
+    <tr><td>Paige dresser</td><td>Den</td><td>Paige closet (girls room)</td><td>Stays in girls room closet</td></tr>
+    <tr><td>Paige full size bed</td><td>Den</td><td>Girls room</td><td>Moves to girls room</td></tr>
+  </table>
+
+  <h2>Dunphy (Bird)</h2>
+  <table>
+    <tr><th style="width:28%">ITEM</th><th style="width:16%">DESTINATION</th><th style="width:60px">STATUS</th><th>NOTES</th></tr>
+    <tr><td>Dunphy</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Travels in normal travel carrier. NOT to garage</td></tr>
+    <tr><td>Dunphy large cage/setup</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Protected and secured for transport. Set up early at Miramar unload, not at Mom's</td></tr>
+  </table>
+
+  <h2>Motorcycle</h2>
+  <table>
+    <tr><th style="width:28%">ITEM</th><th style="width:16%">DESTINATION</th><th style="width:60px">STATUS</th><th>NOTES</th></tr>
+    <tr><td>Motorcycle</td><td><span class="miramar">MIRAMAR</span></td><td>KEEP</td><td>Gets own parking space. Add to parking permit. Can remain on sell list but sale not required for move</td></tr>
+  </table>
+  <div class="footer">03 MASTER SORT GUIDE | MOVE COMMAND PACKET V2 FINAL | PAGE 2 OF 2</div>
+</div>
+
+<!-- ===== 04 GARAGE ZONING ===== -->
+<div id="sec-garage" class="page page-break">
+  <h1>Mom Garage: Storage Zoning Plan</h1>
+  <div class="subtitle">8113 NW 59TH PL, TAMARAC | SINGLE CAR GARAGE | CR-V PARKS OUTSIDE</div>
+  <div class="note"><b>DESIGN RULE:</b> Full garage footprint becomes organized storage. Mom cleaning supply access is non-negotiable. 3 foot clear access lane. Organized storage room, not box pile. Function first, geography second. Exact wall assignments depend on measurements taken Sep 2.</div>
+
+  <div class="floorplan">
+    <div style="text-align:center;font-size:11px;font-weight:700;color:#37474F;padding:8px 0 2px 0">GARAGE ZONING CONCEPT (NOT TO SCALE)</div>
+    <div style="text-align:center;font-size:8px;color:#999;font-style:italic;padding-bottom:8px">Exact placement depends on Sep 2 measurements. Function first, geography second.</div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr 1fr; gap: 6px; padding: 0 8px 8px 8px; height: 240px;">
+      <div style="border: 2px solid #2E7D32; border-radius: 4px; padding: 8px;"><div style="font-size:9px;font-weight:700;color:#2E7D32">ZONE A</div><div style="font-size:8px;font-weight:700">HEAVY / LOW</div><div style="font-size:7.5px;color:#555;margin-top:4px">Toolbox, wheels, washer, cooler</div></div>
+      <div style="border: 2px solid #1565C0; border-radius: 4px; padding: 8px;"><div style="font-size:9px;font-weight:700;color:#1565C0">ZONE B</div><div style="font-size:8px;font-weight:700">PACKED STORAGE</div><div style="font-size:7.5px;color:#555;margin-top:4px">Office, books, business, bins</div></div>
+      <div style="border: 2px solid #F9A825; border-radius: 4px; padding: 8px;"><div style="font-size:9px;font-weight:700;color:#F9A825">ZONE G</div><div style="font-size:8px;font-weight:700">SELL + ACCESS</div><div style="font-size:7.5px;color:#555;margin-top:4px">Playpen, crates, cart, Joe TV stand</div></div>
+      <div style="border: 2px solid #6A1B9A; border-radius: 4px; padding: 8px;"><div style="font-size:9px;font-weight:700;color:#6A1B9A">ZONE D</div><div style="font-size:8px;font-weight:700">FURNITURE + ELEC</div><div style="font-size:7.5px;color:#555;margin-top:4px">Table, chairs, TVs, AC, fridge, DJ</div></div>
+      <div style="border: 2px solid #00838F; border-radius: 4px; padding: 8px;"><div style="font-size:9px;font-weight:700;color:#00838F">ZONE C</div><div style="font-size:8px;font-weight:700">SEASONAL + REC</div><div style="font-size:7.5px;color:#555;margin-top:4px">Xmas, boards, OneWheel, wagon</div></div>
+      <div style="border: 2px solid #5C6BC0; border-radius: 4px; padding: 8px;"><div style="font-size:9px;font-weight:700;color:#5C6BC0">ZONE K</div><div style="font-size:8px;font-weight:700">KYLE: CLAIM / REVIEW</div><div style="font-size:7.5px;color:#555;margin-top:4px">Car parts, accessible, not buried</div></div>
+      <div style="border: 2px solid #C62828; border-radius: 4px; padding: 8px; grid-column: span 2;"><div style="font-size:9px;font-weight:700;color:#C62828">ZONE F</div><div style="font-size:8px;font-weight:700">MOM ACCESS LANE</div><div style="font-size:7.5px;color:#555;margin-top:4px">3 foot clear. Do not block. Cleaning supplies.</div></div>
+      <div style="border: 2px solid #AD1457; border-radius: 4px; padding: 8px;"><div style="font-size:9px;font-weight:700;color:#AD1457">ZONE E</div><div style="font-size:8px;font-weight:700">KAYAKS</div><div style="font-size:7.5px;color:#555;margin-top:4px">Wall/ceiling, accessible</div></div>
+    </div>
+    <div style="text-align:center;padding:4px 0 8px 0;font-size:8px;color:#999;font-style:italic">[ Garage door at top ] &nbsp;&nbsp; [ House door at bottom ]</div>
+  </div>
+
+  <h2>Functional Zone Legend</h2>
+  <table>
+    <tr><th style="width:40px">ZONE</th><th style="width:150px">FUNCTION</th><th>ITEMS</th></tr>
+    <tr><td><span class="zone-a">A</span></td><td><span class="garage">HEAVY / LOW</span></td><td>Large toolbox, Motegi wheels (stacked low), Gas pressure washer (needs maintenance), Large Technice cooler</td></tr>
+    <tr><td><span class="zone-b">B</span></td><td><span class="garage">PACKED STORAGE</span></td><td>Office boxes, books, Beyond Creative, DealerLeadPro, business materials, artwork, tools, bins, gray plastic drawers, black storage bags, desk, bookshelf</td></tr>
+    <tr><td><span class="zone-c">C</span></td><td><span class="garage">SEASONAL + REC</span></td><td>Christmas tree (high shelf), kneeboard, wakeboard (wall mounted), beach chair, OneWheel, pull wagon cart (accessible), Bluetooth speaker, patio black chair</td></tr>
+    <tr><td><span class="zone-d">D</span></td><td><span class="garage">FURNITURE + ELEC</span></td><td>Dining table + 7 chairs (disassembled), 3 stored TVs (upright, NOT under heavy items), window AC, surround sound, Galanz fridge (until sold), shed boxes (flat), 2 Lifetime tables (upright), DJ setup</td></tr>
+    <tr><td><span class="zone-e">E</span></td><td><span class="garage">KAYAKS</span></td><td>Wall or ceiling mounts. Shoulder/head height preferred. Must stay accessible for regular use. One adult retrievable without excavating boxes</td></tr>
+    <tr><td><span class="zone-f">F</span></td><td style="color:#C62828;font-weight:700">MOM ACCESS</td><td>Mom cleaning supplies. 3 foot clear lane. Do not block. Do not build storage requiring dismantling half the garage to retrieve one object</td></tr>
+    <tr><td><span class="zone-g">G</span></td><td><span class="sell">SELL + ACCESSIBLE</span></td><td>Playpen (collapsed, easily reachable), dog crates (until sold), Gorilla cart (until sold), Joe TV stand (if unsold, has business use)</td></tr>
+    <tr><td><span class="zone-k">K</span></td><td style="color:#5C6BC0;font-weight:700">KYLE: CLAIM / REVIEW</td><td>Kyle car parts and belongings. Clearly labeled. Not buried. Accessible around Thanksgiving or later. Separate from JJ deadline inventory. Kyle inspects, takes, sells, or decides when he visits</td></tr>
+  </table>
+
+  <h2>Special Handling Flags</h2>
+  <table>
+    <tr><th style="width:25%">ITEM</th><th style="width:80px">FLAG</th><th>INSTRUCTIONS</th></tr>
+    <tr><td>3 stored TVs</td><td style="color:#C62828;font-weight:700">FRAGILE</td><td>Upright in TV boxes. Never flat. Never under heavy items.</td></tr>
+    <tr><td>LEGO builds</td><td style="color:#C62828;font-weight:700">FRAGILE</td><td>Wrap individually in bubble wrap. Pack tight in box.</td></tr>
+    <tr><td>Artwork / canvases</td><td style="color:#C62828;font-weight:700">FRAGILE</td><td>Wrap in paper then bubble wrap. Store upright. Keep dry.</td></tr>
+    <tr><td>Electronics</td><td style="color:#E65100;font-weight:700">HUMIDITY</td><td>Sealed plastic totes with desiccant packs. Not on floor.</td></tr>
+    <tr><td>Books</td><td style="color:#E65100;font-weight:700">HUMIDITY</td><td>Small boxes. Store on shelves, not floor.</td></tr>
+    <tr><td>Irreplaceable documents</td><td style="color:#E65100;font-weight:700">HUMIDITY</td><td>Sealed totes with desiccant. Ideally not long term in uncontrolled garage if another location exists.</td></tr>
+    <tr><td>Playpen</td><td style="color:#1565C0;font-weight:700">ACCESS</td><td>Collapse smallest form. Zone G, not buried behind anything.</td></tr>
+    <tr><td>Kayaks</td><td style="color:#1565C0;font-weight:700">ACCESS</td><td>Wall or ceiling mount. One adult retrievable without ladder if possible. Do not interfere with garage door, tracks, or electrical.</td></tr>
+    <tr><td>Kyle car parts</td><td style="color:#5C6BC0;font-weight:700">ACCESS</td><td>Zone K. Clearly labeled. Not buried. Accessible when Kyle visits.</td></tr>
+  </table>
+
+  <h2>Storage Design Rules</h2>
+  <div class="two-col">
+    <div>
+      <ul class="priority-list">
+        <li>Heavy tools, toolbox, wheels go low and first</li>
+        <li>Use vertical shelving aggressively</li>
+        <li>Wall or ceiling mount kayaks to save floor space</li>
+        <li>Seasonal items go higher or farther back</li>
+        <li>Electronics, TVs, books, artwork protected from humidity</li>
+        <li>Label boxes on top and at least 2 visible sides</li>
+      </ul>
+    </div>
+    <div>
+      <ul class="priority-list" style="counter-reset: pri 6">
+        <li>Keep categories together, do not scatter</li>
+        <li>Leave paths so items stay retrievable</li>
+        <li>Do not build storage requiring dismantling half the garage to retrieve one object</li>
+        <li>Mom access lane stays 3 foot clear at all times</li>
+        <li>Exact wall assignments depend on measurements taken Sep 2</li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer">04 GARAGE ZONING | MOVE COMMAND PACKET V2 FINAL</div>
+</div>
+
+<!-- ===== 05 ROOM LAYOUT PAGE 1 ===== -->
+<div id="sec-rooms1" class="page page-break">
+  <h1>Miramar Room Layout Guide</h1>
+  <div class="subtitle">12380 SW 30TH ST, UNIT 103, MIRAMAR | OCT 1, 2026</div>
+  <div class="note warning"><b>WARNING:</b> The supplied floor plan image is horizontally reversed from the actual apartment. All dimensions below are from interpreting the floor plan after horizontally mirroring it. Label unknown furniture dimensions: MEASURE BEFORE FINAL PLACEMENT.</div>
+
+  <h2>Move Day Unload Order</h2>
+  <div class="note">Establish large physical geometry first. Keep flexible and optional furniture staged until room fit is confirmed.</div>
+  <table>
+    <tr><th style="width:40px">ORDER</th><th style="width:180px">ITEM</th><th>WHY</th></tr>
+    <tr><td style="text-align:center;font-weight:700">1</td><td>Beds</td><td>Set up sleeping areas first. Everyone needs a place to sleep night one</td></tr>
+    <tr><td style="text-align:center;font-weight:700">2</td><td>Dressers</td><td>Anchor furniture against walls. Defines room layout</td></tr>
+    <tr><td style="text-align:center;font-weight:700">3</td><td>Desks</td><td>Place against available wall space. Defines work zones</td></tr>
+    <tr><td style="text-align:center;font-weight:700">4</td><td>Couch</td><td>Joe gray couch. Anchors living room. Replaces Monica couch (goes to Andy)</td></tr>
+    <tr><td style="text-align:center;font-weight:700">5</td><td>Dunphy cage/setup</td><td>Set up early. Protected and secured. NOT at Mom garage</td></tr>
+    <tr><td style="text-align:center;font-weight:700">6</td><td>TVs</td><td>Davie living room TV to master. Boys 42 inch Roku to girls room</td></tr>
+    <tr><td style="text-align:center;font-weight:700">7</td><td>Primary industrial furniture</td><td>Three tier console under TV. Single industrial shelf</td></tr>
+    <tr><td style="text-align:center;font-weight:700">8</td><td>Flexible furniture</td><td>Stage until room fit confirmed. Do not force into rooms</td></tr>
+    <tr><td style="text-align:center;font-weight:700">9</td><td>Boxes</td><td>Last. Place in correct rooms after furniture is positioned</td></tr>
+  </table>
+
+  <h2>Master Bedroom: Monica + Joe + Eldrick</h2>
+  <div class="note">Approx 11'9" x 13'2" | LEFT SIDE of apartment (after mirroring)</div>
+  <table>
+    <tr><th style="width:70px">TYPE</th><th style="width:200px">ITEM</th><th>PLACEMENT LOGIC</th></tr>
+    <tr><td style="font-weight:700;color:#D84315">ANCHOR</td><td>Monica + Joe queen bed</td><td>Against far wall from door. Headboard to longest wall. MEASURE BEFORE FINAL PLACEMENT</td></tr>
+    <tr><td style="font-weight:700;color:#D84315">ANCHOR</td><td>Eldrick crib</td><td>Corner away from door. Not blocking closet access. Not under window if avoidable</td></tr>
+    <tr><td style="font-weight:700;color:#D84315">ANCHOR</td><td>Monica desk / work area</td><td>Against wall with outlet access. Near closet if possible. Not blocking circulation to bed</td></tr>
+    <tr><td>PRIMARY</td><td>Monica small nightstand</td><td>Beside queen bed</td></tr>
+    <tr><td>PRIMARY</td><td>Eldrick dresser / changing table</td><td>Preferred: inside master closet. Fallback: bedroom wall. MEASURE BEFORE FINAL PLACEMENT</td></tr>
+    <tr><td>PRIMARY</td><td>Eldrick hamper</td><td>Near crib. Practical location</td></tr>
+    <tr><td>PRIMARY</td><td>Davie living room TV (becomes master TV)</td><td>Wall mount or on console. Not on floor</td></tr>
+    <tr><td>PRIMARY</td><td>Joe black tower fan</td><td>Corner with airflow toward bed area</td></tr>
+    <tr><td>PRIMARY</td><td>Joe hat collection</td><td>Wall or closet. Display or store</td></tr>
+    <tr><td>PRIMARY</td><td>Type R frames</td><td>Wall display or closet shelf</td></tr>
+    <tr><td>PRIMARY</td><td>Corkboard</td><td>Wall near desk area</td></tr>
+    <tr><td style="color:#999">FLEXIBLE</td><td>Joe white cubbies</td><td>Do NOT force if they compromise circulation. Stage until fit confirmed</td></tr>
+    <tr><td style="color:#999">FLEXIBLE</td><td>Joe tall nightstand</td><td>Do NOT force. Stage until fit confirmed</td></tr>
+    <tr><td style="color:#666">FLEXIBLE</td><td>Fishing tackle</td><td>Miramar but not necessarily master. Closet or other storage</td></tr>
+    <tr><td style="color:#666">FLEXIBLE</td><td>Autocross helmets</td><td>Miramar but not necessarily master. Closet or other storage</td></tr>
+  </table>
+  <div class="note"><b>DO NOT ENTER THIS ROOM:</b> Dining table, disassembled shed, garage items, sell items. Prevent master from becoming bedroom + nursery + office + hobby storage room.</div>
+  <div class="footer">05 ROOM LAYOUT | MOVE COMMAND PACKET V2 FINAL | PAGE 1 OF 2</div>
+</div>
+
+<!-- ===== 05 ROOM LAYOUT PAGE 2 ===== -->
+<div id="sec-rooms2" class="page page-break">
+  <h1>Girls Room: Paige + Lily</h1>
+  <div class="subtitle">Approx 12'5" x 12'10" | RIGHT SIDE of apartment (after mirroring) | Currently Monica room</div>
+  <div class="note">Evidence this room has more capacity than floor plan suggests: it currently holds Monica queen bed, desk, nightstand, rocking chair, crib, dresser, and hamper without feeling tight. The planned configuration is viable.</div>
+  <table>
+    <tr><th style="width:70px">TYPE</th><th style="width:200px">ITEM</th><th>PLACEMENT LOGIC</th></tr>
+    <tr><td style="font-weight:700;color:#D84315">ANCHOR</td><td>Paige full size bed</td><td>One wall. Headboard against longest available wall</td></tr>
+    <tr><td style="font-weight:700;color:#D84315">ANCHOR</td><td>Lily matching twin bed</td><td>Separate wall from Paige bed. L shaped arrangement. MEASURE BEFORE FINAL PLACEMENT</td></tr>
+    <tr><td style="font-weight:700;color:#D84315">ANCHOR</td><td>Trundle under Lily bed</td><td>Stored under Lily twin bed. Keep central floor zone open so trundle can deploy. Do NOT design around both beds permanently expanded</td></tr>
+    <tr><td>PRIMARY</td><td>Monica dresser (stays for Lily)</td><td>Against wall. Not blocking closet</td></tr>
+    <tr><td>PRIMARY</td><td>Paige dresser</td><td>Inside Paige closet</td></tr>
+    <tr><td>PRIMARY</td><td>Lily desk</td><td>Against wall near outlet. Not blocking trundle deployment path</td></tr>
+    <tr><td>PRIMARY</td><td>Lily organizer</td><td>Closet or corner</td></tr>
+    <tr><td>PRIMARY</td><td>Boys 42 inch Roku TV</td><td>Wall mount or dresser top. Not on floor</td></tr>
+    <tr><td>PRIMARY</td><td>Lily neon cat / Boba decoration</td><td>Wall or shelf. Decorative</td></tr>
+    <tr><td>PRIMARY</td><td>Selected closet shelving and supplies</td><td>Closet organization</td></tr>
+  </table>
+  <div class="note"><b>LAYOUT RECOMMENDATION:</b> Beds on separate walls in an L shaped arrangement. Keep central floor zone open for trundle deployment. Do not block closet access.</div>
+
+  <h2>Alejandro Den</h2>
+  <div class="note">Approx 8'4" x 10'2" | RIGHT SIDE of apartment (after mirroring) | MOST SPACE CONSTRAINED</div>
+  <table>
+    <tr><th style="width:70px">TYPE</th><th style="width:200px">ITEM</th><th>PLACEMENT LOGIC</th></tr>
+    <tr><td style="font-weight:700;color:#D84315">ANCHOR</td><td>Matching twin bed</td><td>Against longest wall. Headboard to wall. MEASURE BEFORE FINAL PLACEMENT</td></tr>
+    <tr><td style="font-weight:700;color:#D84315">ANCHOR</td><td>Trundle</td><td>Under twin bed. Must be able to deploy. Preserve circulation</td></tr>
+    <tr><td>PRIMARY</td><td>Tall dresser</td><td>Against short wall or corner. Not blocking door swing</td></tr>
+    <tr><td>PRIMARY</td><td>Powered nightstand / USB / Google Home</td><td>Beside bed. Near outlet</td></tr>
+    <tr><td>PRIMARY</td><td>Paige existing TV</td><td>Wall mount or dresser top. Already at Miramar</td></tr>
+    <tr><td>PRIMARY</td><td>Red office chair</td><td>Corner or near dresser. Compact</td></tr>
+    <tr><td>PRIMARY</td><td>Ale GTA posters / photos / decorations</td><td>Walls. Personalize space</td></tr>
+  </table>
+  <div class="note warning"><b>NO FULL SIZE DESK.</b> Boys room desk is trashed. If a desk is eventually added, use a shallow, wall mounted, or compact writing desk (16 to 18 inches deep). Preserve circulation and trundle deployment.</div>
+
+  <h2>Miramar Living Room</h2>
+  <div class="note">Approx 12' x 15'2" | CENTRAL LIVING AREA</div>
+  <table>
+    <tr><th style="width:70px">TYPE</th><th style="width:200px">ITEM</th><th>PLACEMENT LOGIC</th></tr>
+    <tr><td style="font-weight:700;color:#D84315">ANCHOR</td><td>Joe light gray couch</td><td>Replaces Monica couch (goes to Andy). Against longest wall. Anchors room</td></tr>
+    <tr><td style="font-weight:700;color:#D84315">ANCHOR</td><td>Monica existing living room TV</td><td>Stays. Already at Miramar. No move protection needed</td></tr>
+    <tr><td style="font-weight:700;color:#D84315">ANCHOR</td><td>Dunphy cage / setup</td><td>Set up early during unload. Protected and secured. NOT at Mom garage</td></tr>
+    <tr><td>PRIMARY</td><td>Three tier industrial table/console</td><td>Under TV. Place after couch and TV position confirmed</td></tr>
+    <tr><td>PRIMARY</td><td>Single industrial shelf</td><td>Place after couch, TV, Dunphy, and circulation established</td></tr>
+    <tr><td>PRIMARY</td><td>Uninstalled surround sound</td><td>Stage for later setup. Do not force placement day one</td></tr>
+    <tr><td style="color:#999">FLEXIBLE</td><td>Double industrial shelf</td><td>Do NOT force into predetermined location. Stage until room layout confirmed</td></tr>
+    <tr><td style="color:#999">FLEXIBLE</td><td>Selected small event chairs</td><td>If useful. Stage until layout confirmed</td></tr>
+    <tr><td style="color:#999">FLEXIBLE</td><td>Monica rocking chair</td><td>Flexible placement. Living room or girls room</td></tr>
+  </table>
+  <div class="note"><b>ASSEMBLY ORDER:</b> Couch first, then TV area, then Dunphy setup, then primary circulation. Keep flexible fit furniture staged until physical layout is confirmed.</div>
+
+  <h2>Items to Stage (Do Not Force Placement)</h2>
+  <table>
+    <tr><th style="width:35%">ITEM</th><th>REASON</th></tr>
+    <tr><td>Double industrial shelf</td><td>Wait until living room layout confirmed</td></tr>
+    <tr><td>Extra cubbies</td><td>Wait until master bedroom fit confirmed</td></tr>
+    <tr><td>Joe tall nightstand</td><td>Wait until master bedroom fit confirmed</td></tr>
+    <tr><td>Optional wire shelving</td><td>Wait until any room fit confirmed</td></tr>
+    <tr><td>Small event chairs</td><td>Wait until living room layout confirmed</td></tr>
+  </table>
+  <div class="footer">05 ROOM LAYOUT | MOVE COMMAND PACKET V2 FINAL | PAGE 2 OF 2</div>
+</div>
+
+<!-- ===== 05A MIRAMAR MOVE IN MAP ===== -->
+<div id="sec-map" class="page page-break">
+  <h1>Miramar Move In Map</h1>
+  <div class="subtitle">ANNOTATED MIRRORED FLOOR PLAN | 12380 SW 30TH ST, UNIT 103, MIRAMAR</div>
+  <div class="note warning"><b>ORIENTATION:</b> The original floor plan image is horizontally reversed from the actual apartment. This schematic shows the CORRECT mirrored orientation. NOT TO SCALE. MEASURE BEFORE FINAL PLACEMENT for all furniture.</div>
+
+  <div class="floorplan" style="padding: 12px;">
+    <!-- Top row: Master (left) and Girls (right) -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 4px;">
+      <!-- Master Bedroom -->
+      <div style="border: 2px solid #2E7D32; border-radius: 4px; padding: 10px; min-height: 160px; background: #f1f8f1;">
+        <div style="font-size: 11px; font-weight: 700; color: #2E7D32;">MASTER: MONICA + JOE + ELDRICK</div>
+        <div style="font-size: 8px; color: #999; font-style: italic; margin-bottom: 6px;">Approx 11'9" x 13'2" | LEFT SIDE</div>
+        <div class="fp-item fp-anchor">Queen bed (Monica + Joe) against far wall</div>
+        <div class="fp-item fp-anchor">Eldrick crib in corner away from door</div>
+        <div class="fp-item fp-anchor">Monica desk against wall with outlet</div>
+        <div class="fp-item fp-primary">Nightstand beside bed</div>
+        <div class="fp-item fp-primary">Eldrick dresser: MASTER CLOSET if fits</div>
+        <div class="fp-item fp-primary">TV (Davie living room TV) wall or console</div>
+        <div class="fp-item fp-primary">Joe black tower fan, hats, Type R frames, corkboard</div>
+        <div class="fp-item fp-flex">Cubbies, tall nightstand: FLEXIBLE, stage until fit confirmed</div>
+        <div class="fp-measure">MEASURE BEFORE FINAL PLACEMENT</div>
+      </div>
+      <!-- Girls Room -->
+      <div style="border: 2px solid #1565C0; border-radius: 4px; padding: 10px; min-height: 160px; background: #f1f5fc;">
+        <div style="font-size: 11px; font-weight: 700; color: #1565C0;">GIRLS: PAIGE + LILY</div>
+        <div style="font-size: 8px; color: #999; font-style: italic; margin-bottom: 6px;">Approx 12'5" x 12'10" | RIGHT SIDE</div>
+        <div class="fp-item fp-anchor">Paige full bed against longest wall</div>
+        <div class="fp-item fp-anchor">Lily twin bed on SEPARATE wall (L shape)</div>
+        <div class="fp-item fp-anchor">Trundle stored under Lily bed</div>
+        <div style="font-size: 8px; color: #1565C0; font-weight: 700; padding: 4px 0 2px 12px;">CENTRAL FLOOR ZONE: KEEP OPEN for trundle deployment</div>
+        <div class="fp-item fp-primary">Monica dresser for Lily against wall</div>
+        <div class="fp-item fp-primary">Paige dresser in Paige closet</div>
+        <div class="fp-item fp-primary">Lily desk against wall near outlet</div>
+        <div class="fp-item fp-primary">42 inch Roku TV wall mount or dresser top</div>
+        <div class="fp-item fp-primary">Lily neon cat / Boba decoration</div>
+        <div class="fp-measure">MEASURE BEFORE FINAL PLACEMENT</div>
+      </div>
+    </div>
+
+    <!-- Middle row: Living Room (center, spans both columns) -->
+    <div style="border: 2px solid #D84315; border-radius: 4px; padding: 10px; margin-bottom: 4px; min-height: 140px; background: #fdf4f0;">
+      <div style="font-size: 11px; font-weight: 700; color: #D84315;">LIVING ROOM | Approx 12' x 15'2" | CENTRAL</div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px;">
+        <div>
+          <div class="fp-item fp-anchor">Joe gray couch against longest wall</div>
+          <div class="fp-item fp-anchor">Monica existing TV (stays)</div>
+          <div class="fp-item fp-anchor">Dunphy cage/setup (set up early)</div>
+          <div class="fp-item fp-primary">Three tier industrial console under TV</div>
+          <div class="fp-item fp-primary">Single industrial shelf</div>
+        </div>
+        <div>
+          <div class="fp-item fp-flex">Double industrial shelf: FLEXIBLE, stage until layout confirmed</div>
+          <div class="fp-item fp-flex">Small event chairs: FLEXIBLE</div>
+          <div class="fp-item fp-flex">Rocking chair: FLEXIBLE (living room or girls room)</div>
+          <div class="fp-item fp-primary">Uninstalled surround sound: stage for later</div>
+        </div>
+      </div>
+      <div style="font-size: 8px; color: #999; font-style: italic; margin-top: 6px;">ASSEMBLY ORDER: Couch, then TV area, then Dunphy, then circulation. Flexible pieces AFTER primary furniture is placed.</div>
+    </div>
+
+    <!-- Bottom row: Ale Den (right side) -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
+      <!-- Empty/Utility left -->
+      <div style="border: 2px dashed #ccc; border-radius: 4px; padding: 10px; min-height: 100px; background: #fafafa;">
+        <div style="font-size: 10px; font-weight: 700; color: #999;">UTILITY / LAUNDRY</div>
+        <div style="font-size: 8px; color: #999; margin-top: 4px;">Washer/Dryer, powder room</div>
+      </div>
+      <!-- Ale Den -->
+      <div style="border: 2px solid #6A1B9A; border-radius: 4px; padding: 10px; min-height: 100px; background: #f5f0f8;">
+        <div style="font-size: 11px; font-weight: 700; color: #6A1B9A;">ALE DEN: ALEJANDRO</div>
+        <div style="font-size: 8px; color: #999; font-style: italic; margin-bottom: 6px;">Approx 8'4" x 10'2" | MOST SPACE CONSTRAINED</div>
+        <div class="fp-item fp-anchor">Twin bed against longest wall</div>
+        <div class="fp-item fp-anchor">Trundle under bed, must deploy</div>
+        <div class="fp-item fp-primary">Tall dresser, short wall or corner</div>
+        <div class="fp-item fp-primary">Powered nightstand / USB / Google Home</div>
+        <div class="fp-item fp-primary">Paige TV (stays, wall mount or dresser)</div>
+        <div class="fp-item fp-primary">Red office chair, corner</div>
+        <div class="fp-item fp-primary">GTA posters / photos / decorations</div>
+        <div style="font-size: 8.5px; color: #C62828; font-weight: 700; padding: 4px 0 0 12px;">NO FULL SIZE DESK</div>
+        <div style="font-size: 8px; color: #999; padding-left: 12px;">Future: shallow 16 to 18 inch desk only. Do not sacrifice trundle clearance.</div>
+      </div>
+    </div>
+
+    <!-- Door labels -->
+    <div style="text-align: center; margin-top: 8px; font-size: 8px; color: #999; font-style: italic;">
+      [ Balcony / sliding glass door at top ] &nbsp;&nbsp; [ Main entrance at bottom center ]
+    </div>
+  </div>
+
+  <div class="note" style="margin-top: 12px;">
+    <b>LEGEND:</b>
+    <span style="color:#D84315;font-weight:700">Orange dots</span> = Anchor furniture (place first).
+    <span style="color:#2E7D32;font-weight:700">Green dots</span> = Primary furniture (place after anchors).
+    <span style="color:#999;font-weight:700">Gray dots</span> = Flexible (stage until room confirmed).
+    <span style="color:#C62828;font-weight:700">Red text</span> = Critical constraint.
+  </div>
+  <div class="footer">05A MIRAMAR MOVE IN MAP | MOVE COMMAND PACKET V2 FINAL</div>
+</div>
+
+<!-- ===== 06 SELL/TRASH CHECKLIST ===== -->
+<div id="sec-checklist" class="page">
+  <h1>Sell and Trash Action Checklist</h1>
+  <div class="subtitle">DAVIE TO MIRAMAR + MOM GARAGE | OCT 1, 2026</div>
+  <div class="note">Trash first, sell second. Small trash leaves early by car. Large bulk items get tagged, disassembled, staged, and go out Sept 30 bulk pickup. Goal is removal, not max resale value.</div>
+
+  <h2>Normal Trash: Can Leave Immediately</h2>
+  <table>
+    <tr><th style="width:50px">DONE</th><th style="width:35%">ITEM</th><th>NOTES</th></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb1"></span></td><td>Small broken items</td><td>Normal trash or donation. Leave by car whenever possible</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb2"></span></td><td>Purged clothes (approx 30%)</td><td>Donate or trash. Do not create garage storage for purged clothes</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb3"></span></td><td>Unwanted kitchen items</td><td>Donate or trash. Leave early</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb4"></span></td><td>Misc small unwanted items</td><td>Normal trash or donation</td></tr>
+  </table>
+
+  <h2>Bulk: Sept 30 Pickup</h2>
+  <div class="note">Large items waiting for municipal bulk collection. Tag and disassemble early. Stage in one controlled area. Keep out of working pathways. Put out only according to permitted municipal timing.</div>
+  <table>
+    <tr><th style="width:50px">STAGED</th><th style="width:50px">OUT</th><th style="width:35%">ITEM</th><th>NOTES</th></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb5"></span></td><td style="text-align:center"><span class="checkbox" data-id="cb6"></span></td><td>Damaged bunk bed</td><td>Disassemble to reduce footprint. Biggest physical object</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb7"></span></td><td style="text-align:center"><span class="checkbox" data-id="cb8"></span></td><td>Boys room desk</td><td>Do not plan around a full desk in Ale den</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb9"></span></td><td style="text-align:center"><span class="checkbox" data-id="cb10"></span></td><td>Lily dresser</td><td>Damaged. Disassemble if possible</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb11"></span></td><td style="text-align:center"><span class="checkbox" data-id="cb12"></span></td><td>Orange couch</td><td>Damaged. Creates living room workspace once removed</td></tr>
+  </table>
+
+  <h2>Active Sell: Must Leave</h2>
+  <div class="note">List early. Drop prices aggressively in final 7 to 10 days. If unsold by Sep 28, donate or dispose. Do not turn Mom garage into unsold junk storage.</div>
+  <table>
+    <tr><th style="width:50px">LISTED</th><th style="width:50px">SOLD</th><th style="width:35%">ITEM</th><th>NOTES</th></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb13"></span></td><td style="text-align:center"><span class="checkbox" data-id="cb14"></span></td><td>Dog crates</td><td>List early. Donate if unsold. Do not store indefinitely</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb15"></span></td><td style="text-align:center"><span class="checkbox" data-id="cb16"></span></td><td>Gorilla cart</td><td>List early. Donate if unsold. Do not store indefinitely</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb17"></span></td><td style="text-align:center"><span class="checkbox" data-id="cb18"></span></td><td>Joe queen bed + mattress</td><td>List early. Joe sleeps in Monica queen at Miramar</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb19"></span></td><td style="text-align:center"><span class="checkbox" data-id="cb20"></span></td><td>Lily queen bed + mattress</td><td>List early. Lily gets twin bed at Miramar</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb21"></span></td><td style="text-align:center"><span class="checkbox" data-id="cb22"></span></td><td>JJ items (if not claimed by Oct 3)</td><td>Three wheeler, SIM, tools, engine. JJ must claim by Oct 3 or sell/dispose</td></tr>
+  </table>
+
+  <h2>Sell First / Store If Unsold</h2>
+  <div class="note">Joe TV stand has future business use (webinars, presentations, visual aids). Sell if possible. If unsold by move, store at Mom garage. Do not dispose.</div>
+  <table>
+    <tr><th style="width:50px">LISTED</th><th style="width:50px">SOLD</th><th style="width:50px">STORED</th><th style="width:30%">ITEM</th><th>NOTES</th></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb23"></span></td><td style="text-align:center"><span class="checkbox" data-id="cb24"></span></td><td style="text-align:center"><span class="checkbox" data-id="cb25"></span></td><td>Joe TV stand</td><td>Sell first. If unsold, Mom garage Zone G. Has business use. Do not dispose</td></tr>
+  </table>
+
+  <h2>Low Urgency / Optional Sale: Store Without Pressure</h2>
+  <div class="note">These can be stored without pressure. Do not force their sale. Store at Mom garage or bring to Miramar.</div>
+  <table>
+    <tr><th style="width:60px">STORED</th><th style="width:30%">ITEM</th><th style="width:80px">LOCATION</th><th>NOTES</th></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb26"></span></td><td>Motegi wheels</td><td><span class="garage">GARAGE</span></td><td>Stack low. Not actively forcing sale</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb27"></span></td><td>DJ setup</td><td><span class="garage">GARAGE</span></td><td>Furniture/electronics zone. Not forcing sale</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb28"></span></td><td>Galanz mini fridge</td><td><span class="garage">GARAGE</span></td><td>Store until sold. Low urgency</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb29"></span></td><td>Motorcycle</td><td><span class="miramar">MIRAMAR</span></td><td>Gets own parking space. Add to parking permit. Can stay on sell list but sale not required for move</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb30"></span></td><td>Selected automotive parts</td><td><span class="garage">GARAGE</span></td><td>Store. Not forcing sale</td></tr>
+  </table>
+
+  <h2>JJ: Claim or Dispose (Oct 3 Deadline)</h2>
+  <div class="note">JJ must claim by October 3, 2026. If not claimed, sell or dispose. Do not auto store. Items: three wheeler, racing SIM, tools, motor/engine components, misc belongings.</div>
+  <table>
+    <tr><th style="width:60px">CLAIMED</th><th style="width:30%">ITEM</th><th>NOTES</th></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb31"></span></td><td>JJ three wheeler</td><td>Label: JJ: CLAIM OR DISPOSE</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb32"></span></td><td>JJ racing SIM</td><td>Label: JJ: CLAIM OR DISPOSE</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb33"></span></td><td>JJ tools</td><td>Label: JJ: CLAIM OR DISPOSE</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb34"></span></td><td>JJ motor/engine components</td><td>Label: JJ: CLAIM OR DISPOSE</td></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb35"></span></td><td>JJ misc belongings</td><td>Label: JJ: CLAIM OR DISPOSE</td></tr>
+  </table>
+
+  <h2>Kyle: Claim / Review (No Deadline)</h2>
+  <div class="note">Kyle is in Tallahassee until approximately Thanksgiving. His car parts go to Mom garage accessible zone. Label: KYLE: CLAIM / REVIEW. He inspects, takes, sells, or decides when he visits. Do not treat as abandoned.</div>
+  <table>
+    <tr><th style="width:60px">STORED</th><th style="width:30%">ITEM</th><th>NOTES</th></tr>
+    <tr><td style="text-align:center"><span class="checkbox" data-id="cb36"></span></td><td>Kyle car parts</td><td>Mom garage Zone K. Accessible. Not buried. Label: KYLE: CLAIM / REVIEW</td></tr>
+  </table>
+
+  <h2>Price Drop Rule</h2>
+  <div class="note">Starting September 22 (final 7-10 day window): Drop all active sell item prices by 25%. If still unsold by September 27, drop another 25%. If still unsold by September 28, donate or dispose. Do not carry unwanted items to the new apartment or garage. Exception: Joe TV stand goes to Mom garage if unsold.</div>
+  <div class="footer">06 SELL AND TRASH ACTION CHECKLIST | MOVE COMMAND PACKET V2 FINAL</div>
+</div>
+
+<script>
+(function() {
+  // Checkbox interactivity with localStorage persistence
+  var STORAGE_KEY = 'movePacketCheckboxes';
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e) { saved = {}; }
+  
+  var checkboxes = document.querySelectorAll('.checkbox[data-id]');
+  checkboxes.forEach(function(cb) {
+    var id = cb.getAttribute('data-id');
+    
+    // Restore saved state
+    if (saved[id]) {
+      cb.classList.add('checked');
+    }
+    
+    // Click handler
+    cb.addEventListener('click', function() {
+      cb.classList.toggle('checked');
+      saved[id] = cb.classList.contains('checked');
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch(e) {}
+      updateProgress();
+    });
+  });
+  
+  // Progress bar
+  function updateProgress() {
+    var total = checkboxes.length;
+    var done = document.querySelectorAll('.checkbox.checked').length;
+    var pct = total > 0 ? (done / total) * 100 : 0;
+    var bar = document.getElementById('navProgress');
+    if (bar) bar.style.width = pct + '%';
+  }
+  updateProgress();
+  
+  // Scroll spy for nav active state
+  var sections = [
+    { id: 'sec-dashboard', label: 'Dashboard' },
+    { id: 'sec-calendar', label: 'Calendar' },
+    { id: 'sec-materials', label: 'Materials' },
+    { id: 'sec-sort1', label: 'Sort Guide' },
+    { id: 'sec-garage', label: 'Garage' },
+    { id: 'sec-rooms1', label: 'Room Layout' },
+    { id: 'sec-map', label: 'Move In Map' },
+    { id: 'sec-checklist', label: 'Sell and Trash' }
+  ];
+  
+  var navLinks = document.querySelectorAll('#navBar a');
+  
+  function updateActiveNav() {
+    var scrollPos = window.scrollY + 80;
+    var current = sections[0];
+    for (var i = 0; i < sections.length; i++) {
+      var el = document.getElementById(sections[i].id);
+      if (el && el.offsetTop <= scrollPos) {
+        current = sections[i];
+      }
+    }
+    navLinks.forEach(function(link) {
+      if (link.getAttribute('href') === '#' + current.id) {
+        link.classList.add('active');
+      } else {
+        link.classList.remove('active');
+      }
+    });
+  }
+  
+  window.addEventListener('scroll', updateActiveNav);
+  updateActiveNav();
+})();
+</script>
+</body>
+</html>
